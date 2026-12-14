@@ -14,13 +14,19 @@
       tg.ready();
       tg.expand();
       if (tg.isVersionAtLeast && tg.isVersionAtLeast('6.1')) {
-        tg.setHeaderColor('#06070b');
-        tg.setBackgroundColor('#06070b');
+        tg.setHeaderColor('#070b16');
+        tg.setBackgroundColor('#070b16');
       }
       if (tg.isVersionAtLeast && tg.isVersionAtLeast('7.7') && tg.disableVerticalSwipes) tg.disableVerticalSwipes();
-      if (tg.isVersionAtLeast && tg.isVersionAtLeast('7.10') && tg.setBottomBarColor) tg.setBottomBarColor('#06070b');
+      if (tg.isVersionAtLeast && tg.isVersionAtLeast('7.10') && tg.setBottomBarColor) tg.setBottomBarColor('#070b16');
     } catch (e) { /* eski versiya */ }
   }
+
+  // ---------- Bayram davri (1-dekabr — 15-yanvar) ----------
+  const isFestive = (d = new Date()) => d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 15);
+  const nyYear = () => { const d = new Date(); return d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(); };
+  const FESTIVE = isFestive();
+  document.body.classList.toggle('festive', FESTIVE);
 
   // ---------- Yordamchilar ----------
   const $ = (s, r = document) => r.querySelector(s);
@@ -60,15 +66,16 @@
   };
 
   const CATS = {
-    food: { n: 'Oziq-ovqat', i: '🛒', c: '#e6c36a' },
-    cafe: { n: 'Kafe va restoran', i: '☕', c: '#c98b3a' },
-    transport: { n: 'Transport', i: '🚕', c: '#4f7fe0' },
-    shop: { n: 'Xaridlar', i: '🛍', c: '#f3d98c' },
-    utility: { n: 'Kommunal', i: '💡', c: '#2c5bbd' },
-    mobile: { n: 'Aloqa va internet', i: '📱', c: '#9fb4e6' },
-    transfer: { n: "O'tkazmalar", i: '↗', c: '#7a6a45' },
+    food: { n: 'Oziq-ovqat', i: '🛒', c: '#e8c27a' },
+    cafe: { n: 'Kafe va restoran', i: '☕', c: '#b88a3e' },
+    transport: { n: 'Transport', i: '🚕', c: '#3f6df6' },
+    shop: { n: 'Xaridlar', i: '🛍', c: '#f7e3b5' },
+    utility: { n: 'Kommunal', i: '💡', c: '#2fbf8f' },
+    mobile: { n: 'Aloqa va internet', i: '📱', c: '#9cc3ff' },
+    transfer: { n: "O'tkazmalar", i: '↗', c: '#8a93a8' },
+    gift: { n: "Sovg'alar", i: '🎁', c: '#e5484d' },
     savings: { n: "Jamg'arma", i: '◎', c: '#b8892f' },
-    income: { n: 'Kirim', i: '💰', c: '#46d39a' },
+    income: { n: 'Kirim', i: '💰', c: '#2fbf8f' },
     other: { n: 'Boshqa', i: '◆', c: '#5d6278' },
   };
 
@@ -198,35 +205,76 @@
     let h = 0; for (const ch of salt + pin) h = (h * 31 + ch.charCodeAt(0)) | 0; return 'x' + h;
   }
 
-  // ---------- Fon zarrachalari ----------
-  (function particles() {
+  // ---------- Fon: qor yog'ishi (bayramda) yoki tillo zarrachalar ----------
+  (function snow() {
     const cv = $('#bg'), ctx = cv.getContext('2d');
     let W, H, dpr, ps = [];
+    const make = (top) => ({
+      x: Math.random() * W, y: top ? -10 : Math.random() * H,
+      r: (Math.random() * (FESTIVE ? 2.2 : 1.4) + .5) * dpr,
+      vy: (FESTIVE ? Math.random() * .7 + .35 : -(Math.random() * .25 + .05)) * dpr,
+      sway: Math.random() * 1.2 + .3, p: Math.random() * Math.PI * 2,
+      gold: !FESTIVE || Math.random() < .12,
+    });
     const resize = () => {
       dpr = Math.min(devicePixelRatio || 1, 2);
       W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr;
       cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px';
-      ps = Array.from({ length: Math.min(60, Math.floor(innerWidth / 8)) }, () => ({
-        x: Math.random() * W, y: Math.random() * H, r: (Math.random() * 1.6 + .4) * dpr,
-        vy: -(Math.random() * .25 + .05) * dpr, vx: (Math.random() - .5) * .15 * dpr, p: Math.random() * Math.PI * 2,
-      }));
+      ps = Array.from({ length: Math.min(FESTIVE ? 90 : 50, Math.floor(innerWidth / (FESTIVE ? 4.5 : 8))) }, () => make(false));
     };
     resize(); addEventListener('resize', resize);
     const loop = () => {
       if (!document.hidden) {
         ctx.clearRect(0, 0, W, H);
         for (const p of ps) {
-          p.x += p.vx; p.y += p.vy; p.p += .02;
-          if (p.y < -10) { p.y = H + 10; p.x = Math.random() * W; }
-          const a = .25 + Math.sin(p.p) * .25 + .2;
+          p.p += .015; p.y += p.vy; p.x += Math.sin(p.p) * p.sway * .4 * dpr;
+          if (FESTIVE && p.y > H + 10) Object.assign(p, make(true));
+          if (!FESTIVE && p.y < -10) { p.y = H + 10; p.x = Math.random() * W; }
+          const a = p.gold ? .35 + Math.sin(p.p * 3) * .3 : .35 + (p.r / dpr) * .18;
           ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7);
-          ctx.fillStyle = `rgba(230,195,106,${a})`; ctx.shadowColor = '#e6c36a'; ctx.shadowBlur = 8 * dpr; ctx.fill();
+          ctx.fillStyle = p.gold ? `rgba(232,194,122,${a})` : `rgba(235,243,255,${Math.min(.9, a)})`;
+          ctx.fill();
         }
       }
       requestAnimationFrame(loop);
     };
     loop();
   })();
+
+  // Gulchambar chiroqlari
+  if (FESTIVE) {
+    const g = $('#garland'), n = Math.max(10, Math.round(innerWidth / 30));
+    g.innerHTML = Array.from({ length: n }, (_, i) => {
+      const t = i / (n - 1), y = Math.sin(t * Math.PI) * 10;
+      return `<i style="--y:${y.toFixed(1)}px;--d:${(i % 4) * .45}s"></i>`;
+    }).join('');
+  }
+
+  // Konfetti
+  function confetti() {
+    const cv = $('#confetti'), ctx = cv.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2);
+    cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px';
+    const cols = ['#e8c27a', '#f7e3b5', '#2fbf8f', '#e5484d', '#9cc3ff', '#ffffff'];
+    const parts = Array.from({ length: 140 }, () => ({
+      x: innerWidth / 2 * dpr, y: innerHeight * .45 * dpr,
+      vx: (Math.random() - .5) * 16 * dpr, vy: (-Math.random() * 14 - 4) * dpr,
+      w: (Math.random() * 6 + 4) * dpr, h: (Math.random() * 4 + 3) * dpr,
+      r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: cols[Math.floor(Math.random() * cols.length)],
+    }));
+    const t0 = performance.now();
+    const step = () => {
+      const el = performance.now() - t0;
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      for (const p of parts) {
+        p.vy += .35 * dpr; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+        ctx.globalAlpha = Math.max(0, 1 - el / 2600); ctx.fillStyle = p.c;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+      }
+      if (el < 2600) requestAnimationFrame(step); else ctx.clearRect(0, 0, cv.width, cv.height);
+    };
+    requestAnimationFrame(step);
+  }
 
   // ---------- Ekranlar ----------
   const show = (id) => {
@@ -356,6 +404,12 @@
   let entered = false, autoTimer;
   function enterApp() {
     document.body.classList.toggle('hide-bal', !!state.hide);
+    if (FESTIVE && state.nyGreeted !== nyYear()) {
+      state.nyGreeted = nyYear();
+      state.notifs.unshift({ id: uid(), ts: Date.now(), icon: '🎄', text: `Yangi ${nyYear()}-yil muborak! 15-yanvargacha xaridlarga 2% keshbek va bayramona «Qishki» karta.`, read: false });
+      save();
+      setTimeout(confetti, 700);
+    }
     renderAll(true);
     switchTab('home', true);
     runAutomation();
@@ -383,6 +437,7 @@
       span.textContent = (n && n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()) || 'NV';
     }
   }
+  const holderName = () => (tgUser ? `${tgUser.first_name || ''} ${tgUser.last_name || ''}`.trim() : 'NV BANK CLIENT').toUpperCase();
   const fullName = () => (tgUser ? `${tgUser.first_name || ''} ${tgUser.last_name || ''}`.trim() : 'Hurmatli mijoz');
 
   // ---------- Bank amallari ----------
@@ -406,6 +461,15 @@
     c.balance -= amount + fee;
     const t = { id: uid(), ts: Date.now(), title, cat, amount: -amount, fee, cardId, auto, meta };
     state.tx.unshift(t);
+    // Yangi yil keshbeki: xaridlar uchun 2%
+    if (FESTIVE && !auto && ['shop', 'food', 'cafe', 'gift'].includes(cat)) {
+      const cb = Math.round((amount * 0.02) / 100) * 100;
+      if (cb > 0) {
+        c.balance += cb;
+        state.tx.unshift({ id: uid(), ts: Date.now(), title: '🎄 Yangi yil keshbeki 2%', cat: 'income', amount: cb, cardId, auto: true });
+        addLog(`Yangi yil keshbeki: +${money(cb)}`);
+      }
+    }
     // Yaxlitlash qoidasi
     const ru = savingsRule('roundup');
     if (ru && cat !== 'savings') {
@@ -552,10 +616,11 @@
     const sc = $('#cardsScroller');
     sc.innerHTML = state.cards.map((c) => `
       <div class="bcard ${c.style} ${c.frozen ? 'frozen' : ''}" data-card="${c.id}">
-        <div class="row"><span class="bname">${esc(c.name)}${c.id === state.mainCard ? ' · Asosiy' : ''}</span><span class="net gold-text">${brandOf(c.number)}</span></div>
-        <div class="row"><div class="chip"></div></div>
+        ${c.style === 'winter' ? '<span class="flakes"></span><span class="ribbon"></span>' : ''}
+        <div class="row"><span class="bname">${esc(c.name)}${c.id === state.mainCard ? ' · Asosiy' : ''}</span><span class="net ${c.style === 'gold' ? '' : 'gold-text'}">${brandOf(c.number)}</span></div>
+        <div class="row chip-row"><div class="chip"></div><svg class="nfc" viewBox="0 0 24 24"><path d="M6 9a4.5 4.5 0 0 1 0 6M9.5 6.5a8 8 0 0 1 0 11M13 4a11.5 11.5 0 0 1 0 16"/></svg></div>
         <div class="bal money">${fmt(c.balance)} <small>so'm</small></div>
-        <div class="row"><span class="num">${mask(c.number)}</span><span class="exp">${c.exp}</span></div>
+        <div class="row"><div><span class="num">${mask(c.number)}</span><span class="holder">${esc(holderName())}</span></div><span class="exp">${c.exp}</span></div>
       </div>`).join('') + `<div class="bcard add" data-card="new"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><b>Yangi karta</b></div>`;
     $('#cardDots').innerHTML = [...state.cards, 0].map((_, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('');
   }
@@ -631,7 +696,70 @@
     if (a === 'pay') { switchTab('payments'); setSeg('services'); }
     if (a === 'topup') topupSheet();
     if (a === 'auto') switchTab('auto');
+    if (a === 'gift') giftSheet();
   });
+  $('#nyBanner').addEventListener('click', () => { haptic('light'); giftSheet(); });
+
+  // ---------- Yangi yil countdown ----------
+  function tickCountdown() {
+    if (!FESTIVE) return;
+    const target = new Date(nyYear(), 0, 1).getTime(), left = target - Date.now();
+    if (left <= 0) {
+      $('#nyTitle').textContent = `Yangi ${nyYear()}-yil muborak! 🎉`;
+      $('#countdown').innerHTML = `<div style="padding:8px 12px"><span>Bayram keshbeki 2% — 15-yanvargacha</span></div>`;
+      return;
+    }
+    const d = Math.floor(left / DAY), h = Math.floor((left % DAY) / 3600e3), m = Math.floor((left % 3600e3) / 6e4), sec = Math.floor((left % 6e4) / 1e3);
+    $('#nyTitle').textContent = `${nyYear()}-yilgacha qoldi`;
+    $('#countdown').innerHTML = [[d, 'kun'], [h, 'soat'], [m, 'daq'], [sec, 'son']].map(([v, l]) => `<div><b>${String(v).padStart(2, '0')}</b><span>${l}</span></div>`).join('');
+  }
+  if (FESTIVE) { tickCountdown(); setInterval(() => { if (currentTab === 'home') tickCountdown(); }, 1000); }
+
+  // ---------- Sovg'a yuborish ----------
+  function giftSheet() {
+    let pick = fromCard, ico = '🎁';
+    const wishes = ['Yangi yilingiz bilan! Baxt va omad tilayman ✨', "Yangi yil quvonch va to'kinlik olib kelsin 🎄", 'Barcha orzularingiz ushalsin! 🥂'];
+    openSheet(`
+      <h3>🎁 Yangi yil sovg'asi</h3><p class="muted">Pul sovg'asini tabrik bilan yuboring</p>
+      <div class="gift-preview"><div class="g-ico" id="gIco">🎁</div><p id="gPrev">${esc(wishes[0])}</p></div>
+      <div class="chips" id="gIcons"><button type="button" data-v="🎁" class="on">🎁</button><button type="button" data-v="🎄">🎄</button><button type="button" data-v="⛄">⛄</button><button type="button" data-v="🥂">🥂</button><button type="button" data-v="✨">✨</button></div>
+      <div class="form" style="margin-top:16px">
+        <label>Qabul qiluvchi karta raqami</label>
+        <div class="input-wrap"><input id="gCard" inputmode="numeric" placeholder="8600 0000 0000 0000" maxlength="19" /><span class="card-brand" id="gBrand"></span></div>
+        <div class="contacts" id="gContacts" style="margin-top:10px">${state.contacts.slice(0, 5).map((c, i) => `<button type="button" data-i="${i}"><i>${esc(c.name.split(' ').map((w) => w[0]).join(''))}</i>${esc(c.name)}</button>`).join('')}</div>
+        <label>Summa</label>
+        <div class="input-wrap amount"><input id="gAmt" inputmode="numeric" placeholder="0" /><span>so'm</span></div>
+        <div class="chips" id="gChips"><button type="button" data-v="100000">100 000</button><button type="button" data-v="202700">202 700</button><button type="button" data-v="500000">500 000</button><button type="button" data-v="1000000">1 mln</button></div>
+        <label>Tabrik</label>
+        <div class="input-wrap"><input id="gMsg" maxlength="80" value="${esc(wishes[0])}" /></div>
+        <div class="chips" id="gWishes">${wishes.map((w, i) => `<button type="button" data-i="${i}">${['Baxt', "To'kinlik", 'Orzular'][i]}</button>`).join('')}</div>
+        <label>Qaysi kartadan</label><div class="select" id="gCards"></div>
+      </div><br>
+      <button class="btn-gold" id="gSend"><span>Sovg'ani yuborish</span></button>`, (root) => {
+      const card$ = $('#gCard', root), msg$ = $('#gMsg', root);
+      cardPicker($('#gCards', root), pick, (id) => (pick = id));
+      card$.oninput = () => { const d = formatCardInput(card$); $('#gBrand', root).textContent = brandOf(d); };
+      $('#gAmt', root).oninput = (e) => formatMoneyInput(e.target);
+      msg$.oninput = () => ($('#gPrev', root).textContent = msg$.value);
+      $('#gIcons', root).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; ico = b.dataset.v; $('#gIco', root).textContent = ico; $$('#gIcons button', root).forEach((x) => x.classList.toggle('on', x === b)); haptic('select'); };
+      $('#gChips', root).onclick = (e) => { const b = e.target.closest('button'); if (b) { $('#gAmt', root).value = fmt(+b.dataset.v); haptic('select'); } };
+      $('#gWishes', root).onclick = (e) => { const b = e.target.closest('button'); if (b) { msg$.value = wishes[+b.dataset.i]; msg$.oninput(); } };
+      $('#gContacts', root).onclick = (e) => { const b = e.target.closest('button'); if (b) { card$.value = state.contacts[+b.dataset.i].number; card$.oninput(); } };
+      $('#gSend', root).onclick = () => {
+        const num = card$.value.replace(/\D/g, ''), amt = parseNum($('#gAmt', root).value);
+        if (num.length !== 16) return fail("Karta raqami 16 ta raqamdan iborat bo'lishi kerak");
+        if (num === card(pick).number) return fail("Bir xil kartaga yuborib bo'lmaydi");
+        if (amt < 1000) return fail("Minimal summa 1 000 so'm");
+        const own = ownCard(num), name = own ? own.name : fakeName(num), fee = feeFor(num, amt);
+        const res = spend({ cardId: pick, amount: amt, fee, title: `${ico} Sovg'a: ${name}`, cat: 'gift', meta: msg$.value });
+        if (!res.ok) return fail(res.err);
+        if (own) { own.balance += amt; save(); }
+        confetti();
+        successSheet("Sovg'a yuborildi!", amt, [['Kimga', name], ['Karta', mask(num)], ['Tabrik', msg$.value || '—'], ['Komissiya', money(fee)]], '🎄 Yangi yil keshbeki 2% hisoblandi');
+        renderAll();
+      };
+    });
+  }
 
   // ---------- O'tkazma ----------
   let fromCard = state.mainCard;
@@ -956,8 +1084,8 @@
       vals.forEach((v, i) => {
         const bh = ((h - pad - 10) * v * e) / max, x = 4 + i * bw + bw * .18, y = h - pad - bh, ww = bw * .64;
         const gr = ctx.createLinearGradient(0, y, 0, h - pad);
-        if (i === peak) { gr.addColorStop(0, '#fff1c1'); gr.addColorStop(1, '#9c7425'); }
-        else { gr.addColorStop(0, '#2c5bbd'); gr.addColorStop(1, 'rgba(15,35,80,.4)'); }
+        if (i === peak) { gr.addColorStop(0, '#f7e3b5'); gr.addColorStop(1, '#b88a3e'); }
+        else { gr.addColorStop(0, '#3f6df6'); gr.addColorStop(1, 'rgba(63,109,246,.15)'); }
         ctx.fillStyle = gr;
         const rr = Math.min(6, ww / 2);
         ctx.beginPath();
@@ -968,7 +1096,7 @@
       });
       if (k === 1 && max > 1) {
         const i = peak, x = 4 + i * bw + bw / 2, y = h - pad - (h - pad - 10) - 2;
-        ctx.fillStyle = '#e6c36a'; ctx.font = '700 11px Manrope, sans-serif'; ctx.textAlign = i > buckets * .7 ? 'right' : i < buckets * .3 ? 'left' : 'center';
+        ctx.fillStyle = '#e8c27a'; ctx.font = '700 11px Manrope, sans-serif'; ctx.textAlign = i > buckets * .7 ? 'right' : i < buckets * .3 ? 'left' : 'center';
         ctx.fillText(`${fmt(max / 1000)}k`, x, Math.max(12, y + 4));
       }
       if (k < 1) requestAnimationFrame(drawBars);
@@ -1073,7 +1201,7 @@
       <div class="form">
         <label>Karta nomi</label><div class="input-wrap"><input id="ncName" value="NV Virtual" maxlength="20" /></div>
         <label>To'lov tizimi</label><div class="chips" id="ncNet"><button type="button" data-v="8600" class="on">UZCARD</button><button type="button" data-v="9860">HUMO</button><button type="button" data-v="4278">VISA</button></div>
-        <label>Dizayn</label><div class="chips" id="ncStyle"><button type="button" data-v="navy" class="on">To'q ko'k</button><button type="button" data-v="gold">Tillo</button><button type="button" data-v="onyx">Qora</button></div>
+        <label>Dizayn</label><div class="chips" id="ncStyle"><button type="button" data-v="navy" class="on">Sapfir</button><button type="button" data-v="gold">Shampan</button><button type="button" data-v="onyx">Obsidian</button><button type="button" data-v="winter">❄ Qishki</button></div>
       </div><br>
       <button class="btn-gold" id="ncGo"><span>Karta ochish</span></button>`, (root) => {
       $('#ncNet', root).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; net = b.dataset.v; $$('#ncNet button', root).forEach((x) => x.classList.toggle('on', x === b)); };
