@@ -3,7 +3,7 @@
 const { verifyInitData } = require('./_tg');
 
 const KEY = (process.env.GEMINI_API_KEY || '').trim();
-const MODELS = (process.env.GEMINI_MODELS || 'gemini-flash-latest,gemini-2.5-flash,gemini-flash-lite-latest')
+const MODELS = (process.env.GEMINI_MODELS || 'gemini-flash-latest,gemini-flash-lite-latest,gemini-3.5-flash-lite')
   .split(',').map((s) => s.trim()).filter(Boolean);
 
 const SYSTEM = `Siz «NV Bank» Telegram Mini App ilovasining rasmiy AI yordamchisisiz. Ismingiz — «NV Yordamchi».
@@ -67,7 +67,7 @@ module.exports = async (req, res) => {
     const left = 55000 - (Date.now() - started);
     if (left < 4000) break;
     const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), Math.min(25000, left));
+    const timer = setTimeout(() => ac.abort(), Math.min(12000, left));
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(KEY)}`, {
         method: 'POST',
