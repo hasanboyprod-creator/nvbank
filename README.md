@@ -15,6 +15,9 @@ Bot: **@nvbankk_bot**
   - Kirimdan foiz ajratish
   - Balans nazorati va kategoriya bo'yicha oylik limit
   - Avtomatika jurnali va bildirishnomalar
+- Valyuta: alohida **VISA Dollar (USD)** va **VISA Euro (EUR)** kartalar, Markaziy bank kurslari (`/api/rates`), kartalar orasida ayirboshlash
+- 6 ta mavzu: Gavhar (standart), Bordo, Yarim tun, Zumrad, Grafit, Arktika (yorug')
+- Yangi yil nashri (1-dekabr — 15-yanvar): qor, gulchambar, countdown, sovg'a yuborish, 2% keshbek
 - Tahlil: xarajatlar grafigi, kategoriyalar donut diagrammasi, tarix va qidiruv
 - Kredit va depozit kalkulyatori, jamg'arma maqsadi
 - Telegram: foydalanuvchi ismi/rasmi, `initData` server tomonida HMAC bilan tekshiriladi, haptic, BackButton
@@ -27,6 +30,7 @@ assets/js/app.js      — ilova logikasi va avtomatlashtirish
 api/bot.js            — Telegram webhook (/start, /app, /help)
 api/setup.js          — webhook + menyu tugmasi + buyruqlarni o'rnatish
 api/auth.js           — Mini App initData tekshiruvi
+api/rates.js          — Markaziy bank valyuta kurslari
 api/_tg.js            — umumiy yordamchilar
 ```
 

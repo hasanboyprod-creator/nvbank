@@ -34,7 +34,11 @@
   const KEY = 'nvbank:v1';
   const DAY = 864e5;
   const fmt = (n) => String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  const money = (n) => `${fmt(n)} so'm`;
+  const CUR = { UZS: { s: "so'm", n: "O'zbek so'mi", f: '🇺🇿' }, USD: { s: '$', n: 'AQSH dollari', f: '🇺🇸' }, EUR: { s: '€', n: 'Yevro', f: '🇪🇺' } };
+  const fmt2 = (n) => { const [i, d] = Math.abs(n).toFixed(2).split('.'); return `${i.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}.${d}`; };
+  const money = (n, cur = 'UZS') => (cur === 'UZS' ? `${fmt(n)} so'm` : `${CUR[cur].s}${fmt2(n)}`);
+  const round2 = (n) => Math.round(n * 100) / 100;
+  const NOEXP = ['savings', 'exchange'];
   const parseNum = (s) => Number(String(s || '').replace(/\D/g, '')) || 0;
   const uid = () => Math.random().toString(36).slice(2, 10);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -66,17 +70,18 @@
   };
 
   const CATS = {
-    food: { n: 'Oziq-ovqat', i: '🛒', c: '#e8c27a' },
-    cafe: { n: 'Kafe va restoran', i: '☕', c: '#b88a3e' },
-    transport: { n: 'Transport', i: '🚕', c: '#3f6df6' },
-    shop: { n: 'Xaridlar', i: '🛍', c: '#f7e3b5' },
-    utility: { n: 'Kommunal', i: '💡', c: '#2fbf8f' },
-    mobile: { n: 'Aloqa va internet', i: '📱', c: '#9cc3ff' },
-    transfer: { n: "O'tkazmalar", i: '↗', c: '#8a93a8' },
-    gift: { n: "Sovg'alar", i: '🎁', c: '#e5484d' },
-    savings: { n: "Jamg'arma", i: '◎', c: '#b8892f' },
-    income: { n: 'Kirim', i: '💰', c: '#2fbf8f' },
-    other: { n: 'Boshqa', i: '◆', c: '#5d6278' },
+    food: { n: 'Oziq-ovqat', i: '🛒', c: '#c9a45c' },
+    cafe: { n: 'Kafe va restoran', i: '☕', c: '#c2622d' },
+    transport: { n: 'Transport', i: '🚕', c: '#3a6ff0' },
+    shop: { n: 'Xaridlar', i: '🛍', c: '#a3245a' },
+    utility: { n: 'Kommunal', i: '💡', c: '#128a69' },
+    mobile: { n: 'Aloqa va internet', i: '📱', c: '#6b4bc4' },
+    transfer: { n: "O'tkazmalar", i: '↗', c: '#5b6b80' },
+    gift: { n: "Sovg'alar", i: '🎁', c: '#b4233c' },
+    exchange: { n: 'Ayirboshlash', i: '⇄', c: '#0e8fa8' },
+    savings: { n: "Jamg'arma", i: '◎', c: '#b8923a' },
+    income: { n: 'Kirim', i: '💰', c: '#1f9d6b' },
+    other: { n: 'Boshqa', i: '◆', c: '#7d8796' },
   };
 
   const SERVICES = [
@@ -95,11 +100,11 @@
   ];
 
   const RULE_KINDS = {
-    schedule: { i: '⏱', n: "Rejalashtirilgan to'lov", d: "Belgilangan vaqtda avtomatik to'lov" },
-    roundup: { i: '🪙', n: 'Yaxlitlash jamg\'armasi', d: "Har xariddagi qoldiq jamg'armaga" },
-    salary: { i: '💼', n: 'Kirimdan jamg\'arish', d: "Har kirimning foizi jamg'armaga" },
-    lowbal: { i: '🔔', n: 'Balans nazorati', d: 'Balans kamayganda ogohlantirish' },
-    limit: { i: '🛡', n: 'Xarajat limiti', d: 'Oylik kategoriya limiti' },
+    schedule: { c: '#3a6ff0', i: '⏱', n: "Rejalashtirilgan to'lov", d: "Belgilangan vaqtda avtomatik to'lov" },
+    roundup: { c: '#c9a45c', i: '🪙', n: 'Yaxlitlash jamg\'armasi', d: "Har xariddagi qoldiq jamg'armaga" },
+    salary: { c: '#1f9d6b', i: '💼', n: 'Kirimdan jamg\'arish', d: "Har kirimning foizi jamg'armaga" },
+    lowbal: { c: '#c2622d', i: '🔔', n: 'Balans nazorati', d: 'Balans kamayganda ogohlantirish' },
+    limit: { c: '#b4233c', i: '🛡', n: 'Xarajat limiti', d: 'Oylik kategoriya limiti' },
   };
   const PERIODS = { daily: 'Har kuni', weekly: 'Har hafta', monthly: 'Har oy' };
 
@@ -121,6 +126,7 @@
       { id: 'c1', name: 'NV Gold', number: '4278310045125521', exp: '09/29', balance: 18450000, style: 'gold', frozen: false },
       { id: 'c2', name: 'NV Navy', number: '8600140098770912', exp: '03/28', balance: 6230000, style: 'navy', frozen: false },
       { id: 'c3', name: 'NV Onyx', number: '9860020011443307', exp: '12/27', balance: 2870000, style: 'onyx', frozen: false },
+      ...foreignCards(),
     ];
     const M = {
       food: ['Korzinka', 'Makro', 'Havas', 'Dehqon bozori'],
@@ -148,6 +154,7 @@
       if (d % 15 === 3) tx.push({ id: uid(), ts: base - 6 * 3600e3, title: 'Maosh — NV Group', cat: 'income', amount: 12000000, cardId: 'c1' });
       if (d % 11 === 5) tx.push({ id: uid(), ts: base - 3 * 3600e3, title: "Kiruvchi o'tkazma", cat: 'income', amount: (2 + Math.floor(r() * 8)) * 100000, cardId: 'c2' });
     }
+    foreignTx(now).forEach((t) => tx.push(t));
     tx.sort((a, b) => b.ts - a.ts);
 
     const at9 = (days) => { const d = new Date(now + days * DAY); d.setHours(9, 0, 0, 0); return d.getTime(); };
@@ -168,6 +175,7 @@
         { id: uid(), kind: 'limit', on: true, title: 'Kafe limiti', cat: 'cafe', amount: 2500000, runs: 0 },
       ],
       savings: { name: 'Yangi avtomobil', target: 60000000, amount: 8400000 },
+      rates: DEFAULT_RATES,
       autoSaved: 1270000,
       contacts: [
         { name: 'Aziza R.', number: '8600120034567788' },
@@ -184,10 +192,31 @@
     };
   }
 
+  const DEFAULT_RATES = { USD: { cb: 12185.77, diff: 13.65 }, EUR: { cb: 13141.13, diff: -32.76 }, date: '13.12.2026', src: 'default' };
+  function foreignCards() {
+    return [
+      { id: 'cu', name: 'NV Visa Dollar', number: '4278310077110047', exp: '11/30', balance: 2450, cur: 'USD', style: 'dollar', frozen: false },
+      { id: 'ce', name: 'NV Visa Euro', number: '4278310055220193', exp: '11/30', balance: 1320.5, cur: 'EUR', style: 'euro', frozen: false },
+    ];
+  }
+  function foreignTx(now) {
+    const r = DEFAULT_RATES;
+    return [
+      ['cu', 'USD', 34.2, 'AliExpress', 'shop', 2.2], ['cu', 'USD', 15.49, 'Netflix', 'mobile', 6.4], ['cu', 'USD', 120, 'Booking.com', 'other', 11],
+      ['ce', 'EUR', 210, 'Lufthansa', 'transport', 4.5], ['ce', 'EUR', 48.9, 'Amazon.de', 'shop', 9.1],
+    ].map(([cardId, cur, orig, title, cat, d]) => ({ id: uid(), ts: now - d * DAY, title, cat, cardId, cur, orig: -orig, amount: -Math.round(orig * r[cur].cb) }));
+  }
+
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY));
-      if (s && s.v === 1) return s;
+      if (s && s.v === 1) {
+        // Migratsiya: valyuta kartalari va kurslar
+        if (!s.cards.some((c) => c.cur === 'USD' || c.cur === 'EUR')) { s.cards.push(...foreignCards()); s.tx.push(...foreignTx(Date.now())); s.tx.sort((a, b) => b.ts - a.ts); }
+        if (!s.rates) s.rates = DEFAULT_RATES;
+        if (['aurora', 'ruby', 'sunset'].includes(s.theme)) s.theme = 'jewel';
+        return s;
+      }
     } catch (e) { /* */ }
     return seedState();
   }
@@ -195,6 +224,28 @@
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* */ }
   }
   state = load();
+
+  // ---------- Mavzular ----------
+  const THEMES = {
+    jewel: { n: 'Gavhar', c: ['#0a0c10', '#19b38a', '#3a6ff0', '#b4233c'] },
+    bordo: { n: 'Bordo', c: ['#12070b', '#c0304f', '#d6b16a', '#2e8b6e'] },
+    midnight: { n: 'Yarim tun', c: ['#070b16', '#e8c27a', '#3f6df6', '#2fbf8f'] },
+    emerald: { n: 'Zumrad', c: ['#04120e', '#34d399', '#f2b8a2', '#fbbf24'] },
+    graphite: { n: 'Grafit', c: ['#0c0d0f', '#d9dee5', '#2fa4a9', '#c0563b'] },
+    arctic: { n: 'Arktika', c: ['#eef2f9', '#1f4fd1', '#0f8a6a', '#b4233c'] },
+  };
+  let T = {};
+  const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  function applyTheme(name) {
+    if (!THEMES[name]) name = 'jewel';
+    document.documentElement.dataset.theme = name;
+    T = { bg: cssVar('--bg'), accent: cssVar('--accent'), accentHi: cssVar('--accent-hi'), accentLo: cssVar('--accent-lo'), accentRGB: cssVar('--accent-rgb'), second: cssVar('--second'), third: cssVar('--third'), snow: cssVar('--snow'), muted: cssVar('--muted'), track: cssVar('--track') };
+    const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = T.bg;
+    if (tg && tg.isVersionAtLeast && tg.isVersionAtLeast('6.1')) {
+      try { tg.setHeaderColor(T.bg); tg.setBackgroundColor(T.bg); if (tg.setBottomBarColor && tg.isVersionAtLeast('7.10')) tg.setBottomBarColor(T.bg); } catch (e) { /* */ }
+    }
+  }
+  applyTheme(state.theme || 'jewel');
 
   async function hashPin(pin) {
     const salt = 'nvbank:' + ((tgUser && tgUser.id) || 'local') + ':';
@@ -232,7 +283,7 @@
           if (!FESTIVE && p.y < -10) { p.y = H + 10; p.x = Math.random() * W; }
           const a = p.gold ? .35 + Math.sin(p.p * 3) * .3 : .35 + (p.r / dpr) * .18;
           ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7);
-          ctx.fillStyle = p.gold ? `rgba(232,194,122,${a})` : `rgba(235,243,255,${Math.min(.9, a)})`;
+          ctx.fillStyle = p.gold ? `rgba(${T.accentRGB},${a})` : `rgba(${T.snow},${Math.min(.9, a)})`;
           ctx.fill();
         }
       }
@@ -254,7 +305,7 @@
   function confetti() {
     const cv = $('#confetti'), ctx = cv.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2);
     cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px';
-    const cols = ['#e8c27a', '#f7e3b5', '#2fbf8f', '#e5484d', '#9cc3ff', '#ffffff'];
+    const cols = [T.accent, T.accentHi, T.second, T.third, '#c9a45c', '#b4233c', '#ffffff'];
     const parts = Array.from({ length: 140 }, () => ({
       x: innerWidth / 2 * dpr, y: innerHeight * .45 * dpr,
       vx: (Math.random() - .5) * 16 * dpr, vy: (-Math.random() * 14 - 4) * dpr,
@@ -417,7 +468,18 @@
       entered = true;
       autoTimer = setInterval(runAutomation, 10e3);
       verifyTelegram();
+      fetchRates();
     }
+  }
+
+  async function fetchRates() {
+    try {
+      const j = await (await fetch('/api/rates')).json();
+      if (j.ok && j.USD && j.EUR) {
+        state.rates = { USD: { cb: j.USD.cb, diff: j.USD.diff }, EUR: { cb: j.EUR.cb, diff: j.EUR.diff }, date: j.USD.date, src: 'CBU' };
+        save(); renderTotal(); renderCards(); renderFx(); renderFromCards();
+      }
+    } catch (e) { /* oflayn — saqlangan kurs ishlatiladi */ }
   }
 
   async function verifyTelegram() {
@@ -442,7 +504,15 @@
 
   // ---------- Bank amallari ----------
   const card = (id) => state.cards.find((c) => c.id === id);
-  const total = () => state.cards.reduce((s, c) => s + c.balance, 0);
+  // Kurslar: bank sotib olish (buy) va sotish (sell) — MB kursidan ±0.6%
+  const rate = (cur) => { if (cur === 'UZS') return { cb: 1, buy: 1, sell: 1 }; const cb = (state.rates[cur] || DEFAULT_RATES[cur]).cb; return { cb, buy: round2(cb * 0.994), sell: round2(cb * 1.006) }; };
+  const curOf = (c) => c.cur || 'UZS';
+  const uzsOf = (c) => (curOf(c) === 'UZS' ? c.balance : c.balance * rate(curOf(c)).cb);
+  // so'mdagi summani karta valyutasiga (bank kartadan sotib oladi)
+  const fromUzs = (c, uzs) => (curOf(c) === 'UZS' ? uzs : round2(uzs / rate(curOf(c)).buy));
+  // so'mni kartaga kiritish (bank valyutani sotadi)
+  const creditUzs = (c, uzs) => { const v = curOf(c) === 'UZS' ? uzs : round2(uzs / rate(curOf(c)).sell); c.balance = round2(c.balance + v); return v; };
+  const total = () => state.cards.reduce((s, c) => s + uzsOf(c), 0);
   const savingsRule = (kind) => state.rules.find((r) => r.kind === kind && r.on);
 
   function addLog(text) { state.log.unshift({ ts: Date.now(), text }); state.log = state.log.slice(0, 40); }
@@ -457,12 +527,15 @@
     if (!c) return { ok: false, err: 'Karta topilmadi' };
     if (c.frozen) return { ok: false, err: 'Karta muzlatilgan' };
     if (amount <= 0) return { ok: false, err: "Summa noto'g'ri" };
-    if (c.balance < amount + fee) return { ok: false, err: "Kartada mablag' yetarli emas" };
-    c.balance -= amount + fee;
+    const foreign = curOf(c) !== 'UZS';
+    const debit = fromUzs(c, amount + fee);
+    if (c.balance < debit) return { ok: false, err: "Kartada mablag' yetarli emas" };
+    c.balance = round2(c.balance - debit);
     const t = { id: uid(), ts: Date.now(), title, cat, amount: -amount, fee, cardId, auto, meta };
+    if (foreign) { t.cur = curOf(c); t.orig = -debit; }
     state.tx.unshift(t);
     // Yangi yil keshbeki: xaridlar uchun 2%
-    if (FESTIVE && !auto && ['shop', 'food', 'cafe', 'gift'].includes(cat)) {
+    if (FESTIVE && !auto && !foreign && ['shop', 'food', 'cafe', 'gift'].includes(cat)) {
       const cb = Math.round((amount * 0.02) / 100) * 100;
       if (cb > 0) {
         c.balance += cb;
@@ -472,7 +545,7 @@
     }
     // Yaxlitlash qoidasi
     const ru = savingsRule('roundup');
-    if (ru && cat !== 'savings') {
+    if (ru && !foreign && !NOEXP.includes(cat)) {
       const extra = Math.ceil(amount / ru.step) * ru.step - amount;
       if (extra > 0 && c.balance >= extra) {
         c.balance -= extra; state.savings.amount += extra; state.autoSaved += extra; ru.runs++;
@@ -486,11 +559,13 @@
   }
 
   function income({ cardId, amount, title, auto = false }) {
-    const c = card(cardId);
-    c.balance += amount;
-    state.tx.unshift({ id: uid(), ts: Date.now(), title, cat: 'income', amount, cardId, auto });
+    const c = card(cardId), cur = curOf(c);
+    c.balance = round2(c.balance + amount);
+    const t = { id: uid(), ts: Date.now(), title, cat: 'income', amount: cur === 'UZS' ? amount : Math.round(amount * rate(cur).cb), cardId, auto };
+    if (cur !== 'UZS') { t.cur = cur; t.orig = amount; }
+    state.tx.unshift(t);
     const sr = savingsRule('salary');
-    if (sr) {
+    if (sr && cur === 'UZS') {
       const part = Math.round((amount * sr.percent) / 100 / 1000) * 1000;
       if (part > 0) {
         c.balance -= part; state.savings.amount += part; state.autoSaved += part; sr.runs++;
@@ -517,7 +592,7 @@
     for (const r of state.rules) {
       if (!r.on) continue;
       if (r.kind === 'lowbal') {
-        const low = state.cards.filter((c) => c.balance < r.threshold);
+        const low = state.cards.filter((c) => uzsOf(c) < r.threshold);
         if (low.length && r.lastAlert !== dayKey) {
           r.lastAlert = dayKey; r.runs++;
           notify('🔔', `${low.map((c) => c.name).join(', ')}: balans ${money(r.threshold)} dan kam`);
@@ -569,6 +644,7 @@
     renderTotal(anim);
     renderCards();
     renderSavings();
+    renderFx();
     renderRecent();
     renderFromCards();
     renderContacts();
@@ -606,7 +682,12 @@
     requestAnimationFrame(step);
     shownTotal = target;
     const start = new Date(); start.setDate(1); start.setHours(0, 0, 0, 0);
-    const net = state.tx.filter((t) => t.ts >= start.getTime() && t.cat !== 'savings').reduce((s, t) => s + t.amount, 0);
+    const net = state.tx.filter((t) => t.ts >= start.getTime() && !NOEXP.includes(t.cat)).reduce((s, t) => s + t.amount, 0);
+    const fx = state.cards.filter((c) => curOf(c) !== 'UZS');
+    let hold = $('#fxHold');
+    if (!hold) { hold = document.createElement('div'); hold.id = 'fxHold'; hold.className = 'fx-hold'; $('.total').appendChild(hold); }
+    const sums = {}; fx.forEach((c) => (sums[curOf(c)] = (sums[curOf(c)] || 0) + c.balance));
+    hold.innerHTML = Object.entries(sums).map(([k, v]) => `<span class="money">${CUR[k].f} ${money(v, k)}</span>`).join('');
     const d = $('#monthDelta');
     d.textContent = `${net >= 0 ? '▲ +' : '▼ −'}${money(net)} shu oy`;
     d.classList.toggle('neg', net < 0);
@@ -616,10 +697,10 @@
     const sc = $('#cardsScroller');
     sc.innerHTML = state.cards.map((c) => `
       <div class="bcard ${c.style} ${c.frozen ? 'frozen' : ''}" data-card="${c.id}">
-        ${c.style === 'winter' ? '<span class="flakes"></span><span class="ribbon"></span>' : ''}
-        <div class="row"><span class="bname">${esc(c.name)}${c.id === state.mainCard ? ' · Asosiy' : ''}</span><span class="net ${c.style === 'gold' ? '' : 'gold-text'}">${brandOf(c.number)}</span></div>
+        ${c.style === 'winter' ? '<span class="flakes"></span><span class="ribbon"></span>' : ''}${curOf(c) !== 'UZS' ? `<span class="wm">${CUR[curOf(c)].s}</span>` : ''}
+        <div class="row"><span class="bname">${esc(c.name)}${c.id === state.mainCard ? ' · Asosiy' : ''}${curOf(c) !== 'UZS' ? ` · <b class="curtag">${curOf(c)}</b>` : ''}</span><span class="net ${c.style === 'gold' ? '' : 'gold-text'}">${brandOf(c.number)}</span></div>
         <div class="row chip-row"><div class="chip"></div><svg class="nfc" viewBox="0 0 24 24"><path d="M6 9a4.5 4.5 0 0 1 0 6M9.5 6.5a8 8 0 0 1 0 11M13 4a11.5 11.5 0 0 1 0 16"/></svg></div>
-        <div class="bal money">${fmt(c.balance)} <small>so'm</small></div>
+        <div class="bal money">${curOf(c) === 'UZS' ? `${fmt(c.balance)} <small>so'm</small>` : `${CUR[curOf(c)].s}${fmt2(c.balance)} <small>${curOf(c)}</small>`}</div>
         <div class="row"><div><span class="num">${mask(c.number)}</span><span class="holder">${esc(holderName())}</span></div><span class="exp">${c.exp}</span></div>
       </div>`).join('') + `<div class="bcard add" data-card="new"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><b>Yangi karta</b></div>`;
     $('#cardDots').innerHTML = [...state.cards, 0].map((_, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('');
@@ -653,8 +734,8 @@
 
   const txItem = (t) => {
     const c = CATS[t.cat] || CATS.other, cd = card(t.cardId);
-    return `<li><div class="tx-ico">${c.i}</div><div class="tx-main"><b>${esc(t.title)}</b><small>${dateLabel(t.ts)} · ${c.n}${cd ? ' · ' + cd.number.slice(-4) : ''}</small></div>
-      <div class="tx-amt money ${t.amount > 0 ? 'in' : ''}">${t.amount > 0 ? '+' : '−'}${fmt(t.amount)}${t.auto ? '<small>⚡ avto</small>' : ''}</div></li>`;
+    return `<li><div class="tx-ico" style="--c:${c.c}">${c.i}</div><div class="tx-main"><b>${esc(t.title)}</b><small>${dateLabel(t.ts)} · ${c.n}${cd ? ' · ' + cd.number.slice(-4) : ''}</small></div>
+      <div class="tx-amt money ${t.amount > 0 ? 'in' : ''}">${t.amount > 0 ? '+' : '−'}${t.cur ? money(t.orig, t.cur) : fmt(t.amount)}${t.cur ? `<small class="sub">≈ ${fmt(t.amount)} so'm</small>` : ''}${t.auto ? '<small>⚡ avto</small>' : ''}</div></li>`;
   };
   function renderRecent() {
     $('#recentTx').innerHTML = state.tx.slice(0, 6).map(txItem).join('') || '<li class="empty">Amallar yo\'q</li>';
@@ -753,7 +834,7 @@
         const own = ownCard(num), name = own ? own.name : fakeName(num), fee = feeFor(num, amt);
         const res = spend({ cardId: pick, amount: amt, fee, title: `${ico} Sovg'a: ${name}`, cat: 'gift', meta: msg$.value });
         if (!res.ok) return fail(res.err);
-        if (own) { own.balance += amt; save(); }
+        if (own) { creditUzs(own, amt); save(); }
         confetti();
         successSheet("Sovg'a yuborildi!", amt, [['Kimga', name], ['Karta', mask(num)], ['Tabrik', msg$.value || '—'], ['Komissiya', money(fee)]], '🎄 Yangi yil keshbeki 2% hisoblandi');
         renderAll();
@@ -770,7 +851,8 @@
   $('#paySeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { haptic('select'); setSeg(b.dataset.seg); } });
 
   function cardPicker(el, selected, onPick) {
-    el.innerHTML = state.cards.map((c) => `<button type="button" data-id="${c.id}" class="${c.id === selected ? 'on' : ''}"><small>${esc(c.name)} · ${c.number.slice(-4)}</small><b class="money">${money(c.balance)}</b></button>`).join('');
+    el.innerHTML = state.cards.map((c) => `<button type="button" data-id="${c.id}" class="${c.id === selected ? 'on' : ''}"><small>${esc(c.name)} · ${c.number.slice(-4)}</small><b class="money">${money(c.balance, curOf(c))}</b></button>`).join('');
+    requestAnimationFrame(() => { const on = $('.on', el); if (on) el.scrollLeft = on.offsetLeft - el.offsetLeft - 4; });
     el.onclick = (e) => {
       const b = e.target.closest('button'); if (!b) return;
       $$('button', el).forEach((x) => x.classList.toggle('on', x === b));
@@ -821,7 +903,8 @@
   function updateFee() {
     const num = $('#toCard').value.replace(/\D/g, ''), amt = parseNum($('#trAmount').value);
     const fee = feeFor(num, amt);
-    $('#trFee').textContent = `Komissiya: ${money(fee)}${fee ? ' (0,5%)' : ''} · Jami: ${money(amt + fee)}`;
+    const fc = card(fromCard), fxNote = fc && curOf(fc) !== 'UZS' && amt ? ` · Kartadan: ${money(fromUzs(fc, amt + fee), curOf(fc))}` : '';
+    $('#trFee').textContent = `Komissiya: ${money(fee)}${fee ? ' (0,5%)' : ''} · Jami: ${money(amt + fee)}${fxNote}`;
   }
   $('#transferForm').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -844,7 +927,7 @@
       $('#doTransfer', root).onclick = () => {
         const res = spend({ cardId: fromCard, amount: amt, fee, title: `O'tkazma: ${name}`, cat: own ? 'savings' : 'transfer', meta: num });
         if (!res.ok) return fail(res.err);
-        if (own) { own.balance += amt; save(); }
+        if (own) { creditUzs(own, amt); save(); }
         if (!own && !state.contacts.some((c) => c.number === num)) { state.contacts.unshift({ name, number: num }); state.contacts = state.contacts.slice(0, 10); save(); }
         successSheet("O'tkazma bajarildi", amt, [['Qabul qiluvchi', name], ['Karta', mask(num)], ['Komissiya', money(fee)], ['Tranzaksiya ID', res.tx.id.toUpperCase()]]);
         $('#transferForm').reset(); $('#recipient').hidden = true; $('#toBrand').textContent = ''; updateFee();
@@ -864,7 +947,7 @@
   });
 
   // ---------- Xizmatlar ----------
-  $('#services').innerHTML = SERVICES.map((s) => `<button data-s="${s.id}"><i>${s.i}</i>${esc(s.n)}<small>${CATS[s.cat].n}</small></button>`).join('');
+  $('#services').innerHTML = SERVICES.map((s) => `<button data-s="${s.id}"><i class="ic" style="--c:${CATS[s.cat].c}">${s.i}</i>${esc(s.n)}<small>${CATS[s.cat].n}</small></button>`).join('');
   $('#services').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     haptic('light'); serviceSheet(SERVICES.find((s) => s.id === b.dataset.s));
@@ -925,7 +1008,7 @@
   function renderRules() {
     $('#rules').innerHTML = state.rules.map((r) => `
       <div class="rule ${r.on ? '' : 'off'}" data-id="${r.id}">
-        <div class="r-ico">${RULE_KINDS[r.kind].i}</div>
+        <div class="r-ico" style="--c:${RULE_KINDS[r.kind].c}">${RULE_KINDS[r.kind].i}</div>
         <div class="r-main"><b>${esc(r.title)}</b><small>${ruleDesc(r)}</small><em>${ruleMeta(r)}</em></div>
         <span class="toggle ${r.on ? 'on' : ''}" data-act="toggle"></span>
         <button class="r-del" data-act="del" aria-label="O'chirish">×</button>
@@ -959,7 +1042,7 @@
   function renderLog() {
     $('#autoLog').innerHTML = state.log.slice(0, 12).map((l) => `<li>${esc(l.text)}<small>${dateLabel(l.ts)}</small></li>`).join('') || '<li>Hali hech narsa yo\'q</li>';
   }
-  $('#templates').innerHTML = Object.entries(RULE_KINDS).map(([k, v]) => `<button data-k="${k}"><i>${v.i}</i><b>${v.n}</b><small>${v.d}</small></button>`).join('');
+  $('#templates').innerHTML = Object.entries(RULE_KINDS).map(([k, v]) => `<button data-k="${k}"><i class="ic" style="--c:${v.c}">${v.i}</i><b>${v.n}</b><small>${v.d}</small></button>`).join('');
   $('#templates').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { haptic('light'); ruleSheet(b.dataset.k); } });
   $('#addRuleBtn').addEventListener('click', () => {
     openSheet(`<h3>Yangi qoida</h3><p class="muted">Avtomatlashtirish turini tanlang</p><div class="templates" id="pickKind">${$('#templates').innerHTML}</div>`, (root) => {
@@ -1055,7 +1138,7 @@
     const now = Date.now(), from = now - period * DAY;
     const list = state.tx.filter((t) => t.ts >= from);
     const inc = list.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
-    const out = list.filter((t) => t.amount < 0 && t.cat !== 'savings').reduce((s, t) => s - t.amount, 0);
+    const out = list.filter((t) => t.amount < 0 && !NOEXP.includes(t.cat)).reduce((s, t) => s - t.amount, 0);
     const saved = list.filter((t) => t.cat === 'savings').reduce((s, t) => s - t.amount, 0);
     $('#kpis').innerHTML = `
       <div><small>Kirim</small><b class="in money">+${fmt(inc)}</b></div>
@@ -1067,7 +1150,7 @@
     const buckets = period === 90 ? 13 : period;
     const size = (period * DAY) / buckets;
     const vals = Array(buckets).fill(0);
-    list.forEach((t) => { if (t.amount < 0 && t.cat !== 'savings') { const i = Math.min(buckets - 1, Math.floor((t.ts - from) / size)); vals[i] -= t.amount; } });
+    list.forEach((t) => { if (t.amount < 0 && !NOEXP.includes(t.cat)) { const i = Math.min(buckets - 1, Math.floor((t.ts - from) / size)); vals[i] -= t.amount; } });
     const labels = vals.map((_, i) => {
       const d = new Date(from + (i + 1) * size - 1);
       return period === 7 ? ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'][d.getDay()] : period === 30 ? (i % 5 === 4 ? d.getDate() : '') : `${d.getDate()}.${d.getMonth() + 1}`;
@@ -1078,25 +1161,25 @@
     const drawBars = (t) => {
       const k = Math.min(1, Math.max(0, performance.now() - t0) / 900), e = 1 - Math.pow(1 - k, 3);
       ctx.clearRect(0, 0, w, h);
-      ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 1;
+      ctx.strokeStyle = T.track; ctx.lineWidth = 1;
       for (let g = 0; g < 4; g++) { const y = 6 + ((h - pad - 6) / 3) * g; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
       const peak = vals.indexOf(max);
       vals.forEach((v, i) => {
         const bh = ((h - pad - 10) * v * e) / max, x = 4 + i * bw + bw * .18, y = h - pad - bh, ww = bw * .64;
         const gr = ctx.createLinearGradient(0, y, 0, h - pad);
-        if (i === peak) { gr.addColorStop(0, '#f7e3b5'); gr.addColorStop(1, '#b88a3e'); }
-        else { gr.addColorStop(0, '#3f6df6'); gr.addColorStop(1, 'rgba(63,109,246,.15)'); }
+        if (i === peak) { gr.addColorStop(0, T.accentHi); gr.addColorStop(1, T.accentLo); }
+        else { gr.addColorStop(0, T.second); gr.addColorStop(1, T.second + '26'); }
         ctx.fillStyle = gr;
         const rr = Math.min(6, ww / 2);
         ctx.beginPath();
         if (ctx.roundRect) ctx.roundRect(x, y, ww, bh, [rr, rr, 2, 2]); else ctx.rect(x, y, ww, bh);
         ctx.fill();
-        ctx.fillStyle = '#8f93a6'; ctx.font = '600 10px Manrope, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = T.muted; ctx.font = '600 10px Manrope, sans-serif'; ctx.textAlign = 'center';
         ctx.fillText(labels[i], x + ww / 2, h - 6);
       });
       if (k === 1 && max > 1) {
         const i = peak, x = 4 + i * bw + bw / 2, y = h - pad - (h - pad - 10) - 2;
-        ctx.fillStyle = '#e8c27a'; ctx.font = '700 11px Manrope, sans-serif'; ctx.textAlign = i > buckets * .7 ? 'right' : i < buckets * .3 ? 'left' : 'center';
+        ctx.fillStyle = T.accent; ctx.font = '700 11px Manrope, sans-serif'; ctx.textAlign = i > buckets * .7 ? 'right' : i < buckets * .3 ? 'left' : 'center';
         ctx.fillText(`${fmt(max / 1000)}k`, x, Math.max(12, y + 4));
       }
       if (k < 1) requestAnimationFrame(drawBars);
@@ -1105,7 +1188,7 @@
 
     // Donut
     const byCat = {};
-    list.forEach((t) => { if (t.amount < 0 && t.cat !== 'savings') byCat[t.cat] = (byCat[t.cat] || 0) - t.amount; });
+    list.forEach((t) => { if (t.amount < 0 && !NOEXP.includes(t.cat)) byCat[t.cat] = (byCat[t.cat] || 0) - t.amount; });
     const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
     const sum = entries.reduce((s, [, v]) => s + v, 0) || 1;
     const dc = $('#donut'), dctx = dc.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2);
@@ -1117,7 +1200,7 @@
       dctx.clearRect(0, 0, 180, 180);
       let a = -Math.PI / 2;
       dctx.lineWidth = 18; dctx.lineCap = 'butt';
-      dctx.beginPath(); dctx.arc(90, 90, 72, 0, 7); dctx.strokeStyle = 'rgba(255,255,255,.05)'; dctx.stroke();
+      dctx.beginPath(); dctx.arc(90, 90, 72, 0, 7); dctx.strokeStyle = T.track; dctx.stroke();
       entries.forEach(([c, v]) => {
         const sweep = (v / sum) * Math.PI * 2 * e;
         dctx.beginPath(); dctx.arc(90, 90, 72, a + .02, a + sweep - .02);
@@ -1134,7 +1217,7 @@
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-tool]'); if (!t) return;
     haptic('light');
-    ({ credit: creditSheet, deposit: depositSheet, newcard: newCardSheet, goal: goalSheet })[t.dataset.tool]();
+    ({ credit: creditSheet, deposit: depositSheet, newcard: newCardSheet, goal: goalSheet, exchange: exchangeSheet, rates: ratesSheet })[t.dataset.tool]();
   });
 
   function creditSheet() {
@@ -1195,22 +1278,28 @@
   }
 
   function newCardSheet() {
-    let style = 'navy', net = '8600';
+    let style = 'navy', net = '8600', cur = 'UZS';
     openSheet(`
       <h3>▣ Yangi virtual karta</h3><p class="muted">Bir zumda bepul chiqariladi</p>
       <div class="form">
         <label>Karta nomi</label><div class="input-wrap"><input id="ncName" value="NV Virtual" maxlength="20" /></div>
+        <label>Valyuta</label><div class="chips" id="ncCur"><button type="button" data-v="UZS" class="on">🇺🇿 UZS</button><button type="button" data-v="USD">🇺🇸 USD</button><button type="button" data-v="EUR">🇪🇺 EUR</button></div>
         <label>To'lov tizimi</label><div class="chips" id="ncNet"><button type="button" data-v="8600" class="on">UZCARD</button><button type="button" data-v="9860">HUMO</button><button type="button" data-v="4278">VISA</button></div>
-        <label>Dizayn</label><div class="chips" id="ncStyle"><button type="button" data-v="navy" class="on">Sapfir</button><button type="button" data-v="gold">Shampan</button><button type="button" data-v="onyx">Obsidian</button><button type="button" data-v="winter">❄ Qishki</button></div>
+        <label>Dizayn</label><div class="chips" id="ncStyle"><button type="button" data-v="navy" class="on">Sapfir</button><button type="button" data-v="gold">Shampan</button><button type="button" data-v="onyx">Obsidian</button><button type="button" data-v="winter">❄ Qishki</button><button type="button" data-v="dollar">Dollar</button><button type="button" data-v="euro">Euro</button></div>
       </div><br>
       <button class="btn-gold" id="ncGo"><span>Karta ochish</span></button>`, (root) => {
-      $('#ncNet', root).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; net = b.dataset.v; $$('#ncNet button', root).forEach((x) => x.classList.toggle('on', x === b)); };
+      const pickChip = (box, v) => $$(`${box} button`, root).forEach((x) => x.classList.toggle('on', x.dataset.v === v));
+      $('#ncNet', root).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (cur !== 'UZS' && b.dataset.v !== '4278') return toast('Valyuta kartalari faqat VISA'); net = b.dataset.v; pickChip('#ncNet', net); };
+      $('#ncCur', root).onclick = (e) => {
+        const b = e.target.closest('button'); if (!b) return; cur = b.dataset.v; pickChip('#ncCur', cur); haptic('select');
+        if (cur !== 'UZS') { net = '4278'; pickChip('#ncNet', net); style = cur === 'USD' ? 'dollar' : 'euro'; pickChip('#ncStyle', style); $('#ncName', root).value = cur === 'USD' ? 'NV Visa Dollar' : 'NV Visa Euro'; }
+      };
       $('#ncStyle', root).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; style = b.dataset.v; $$('#ncStyle button', root).forEach((x) => x.classList.toggle('on', x === b)); };
       $('#ncGo', root).onclick = () => {
-        if (state.cards.length >= 6) return fail('Maksimal 6 ta karta');
+        if (state.cards.length >= 8) return fail('Maksimal 8 ta karta');
         let number = net; while (number.length < 16) number += Math.floor(Math.random() * 10);
         const d = new Date(); const exp = `${String(d.getMonth() + 1).padStart(2, '0')}/${String((d.getFullYear() + 4) % 100)}`;
-        const c = { id: uid(), name: $('#ncName', root).value.trim() || 'NV Virtual', number, exp, balance: 0, style, frozen: false };
+        const c = { id: uid(), name: $('#ncName', root).value.trim() || 'NV Virtual', number, exp, balance: 0, style, frozen: false, cur };
         state.cards.push(c); addLog(`Yangi karta ochildi: ${c.name}`); save();
         closeSheet(); haptic('success'); toast('Karta tayyor ✓'); renderAll();
         setTimeout(() => $('#cardsScroller').scrollTo({ left: $('#cardsScroller').scrollWidth, behavior: 'smooth' }), 200);
@@ -1238,7 +1327,7 @@
         if (!s.amount) return fail("Jamg'arma bo'sh");
         const amt = s.amount; s.amount = 0;
         const c = card(state.mainCard) || state.cards[0];
-        c.balance += amt; state.tx.unshift({ id: uid(), ts: Date.now(), title: "Jamg'armadan yechildi", cat: 'income', amount: amt, cardId: c.id });
+        creditUzs(c, amt); state.tx.unshift({ id: uid(), ts: Date.now(), title: "Jamg'armadan yechildi", cat: 'income', amount: amt, cardId: c.id });
         save(); successSheet("Mablag' kartaga o'tkazildi", amt, [['Karta', c.name]]); renderAll();
       };
     });
@@ -1250,18 +1339,28 @@
       <h3>＋ Kartani to'ldirish</h3><p class="muted">Boshqa bank kartasidan yoki kassadan</p>
       <div class="form">
         <label>Qaysi kartaga</label><div class="select" id="tuCards"></div>
-        <label>Summa</label><div class="input-wrap amount"><input id="tuAmt" inputmode="numeric" placeholder="0" /><span>so'm</span></div>
-        <div class="chips" id="tuChips"><button type="button" data-v="200000">200 000</button><button type="button" data-v="1000000">1 mln</button><button type="button" data-v="5000000">5 mln</button></div>
+        <label>Summa</label><div class="input-wrap amount"><input id="tuAmt" inputmode="decimal" placeholder="0" /><span id="tuCur">so'm</span></div>
+        <div class="chips" id="tuChips"></div>
       </div><br>
       <button class="btn-gold" id="tuGo"><span>To'ldirish</span></button>`, (root) => {
-      cardPicker($('#tuCards', root), pick, (id) => (pick = id));
-      $('#tuAmt', root).oninput = (e) => formatMoneyInput(e.target);
-      $('#tuChips', root).onclick = (e) => { const b = e.target.closest('button'); if (b) $('#tuAmt', root).value = fmt(+b.dataset.v); };
+      const setCur = () => {
+        const cur = curOf(card(pick));
+        $('#tuCur', root).textContent = cur === 'UZS' ? "so'm" : cur;
+        const vals = cur === 'UZS' ? [200000, 1000000, 5000000] : [50, 100, 500];
+        $('#tuChips', root).innerHTML = vals.map((v) => `<button type="button" data-v="${v}">${cur === 'UZS' ? fmt(v) : CUR[cur].s + v}</button>`).join('');
+        $('#tuAmt', root).value = '';
+      };
+      cardPicker($('#tuCards', root), pick, (id) => { pick = id; setCur(); });
+      setCur();
+      $('#tuAmt', root).oninput = (e) => { if (curOf(card(pick)) === 'UZS') formatMoneyInput(e.target); };
+      $('#tuChips', root).onclick = (e) => { const b = e.target.closest('button'); if (b) $('#tuAmt', root).value = curOf(card(pick)) === 'UZS' ? fmt(+b.dataset.v) : b.dataset.v; };
       $('#tuGo', root).onclick = () => {
-        const amt = parseNum($('#tuAmt', root).value);
-        if (amt < 1000) return fail("Minimal summa 1 000 so'm");
+        const cur = curOf(card(pick));
+        const amt = cur === 'UZS' ? parseNum($('#tuAmt', root).value) : round2(parseFloat(String($('#tuAmt', root).value).replace(',', '.')) || 0);
+        if (cur === 'UZS' ? amt < 1000 : amt < 1) return fail(cur === 'UZS' ? "Minimal summa 1 000 so'm" : `Minimal summa ${CUR[cur].s}1`);
         income({ cardId: pick, amount: amt, title: "Kartani to'ldirish" });
-        successSheet('Karta to\'ldirildi', amt, [['Karta', card(pick).name]]); renderAll();
+        successSheet('Karta to\'ldirildi', 0, [['Karta', card(pick).name], ['Summa', money(amt, cur)]]);
+        $('#sheetBody .amt').textContent = money(amt, cur); renderAll();
       };
     });
   }
@@ -1272,7 +1371,8 @@
     openSheet(`
       <h3>${esc(c.name)}</h3><p class="muted">${brandOf(c.number)} · ${c.exp}</p>
       <div class="result">
-        <div><span>Balans</span><b class="big money">${money(c.balance)}</b></div>
+        <div><span>Balans</span><b class="big money">${money(c.balance, curOf(c))}</b></div>
+        ${curOf(c) !== 'UZS' ? `<div><span>So'mda</span><b class="money">≈ ${money(uzsOf(c))}</b></div><div><span>Kurs (MB)</span><b>1 ${curOf(c)} = ${fmt2(rate(curOf(c)).cb)} so'm</b></div>` : ''}
         <div><span>Karta raqami</span><b id="csNum">${mask(c.number)}</b></div>
         <div><span>30 kunlik xarajat</span><b class="money">${money(spentM)}</b></div>
       </div>
@@ -1292,6 +1392,95 @@
       };
     });
   }
+
+  // ---------- Valyuta ----------
+  function fxRow(cur) {
+    const r = rate(cur), d = (state.rates[cur] || {}).diff || 0;
+    return `<div class="fx-row"><span class="fx-flag">${CUR[cur].f}</span><div class="fx-name"><b>${cur}</b><small>${CUR[cur].n}</small></div>
+      <div class="fx-cb"><b>${fmt2(r.cb)}</b><small class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '▲' : '▼'} ${fmt2(d)}</small></div>
+      <div class="fx-bs"><small>Olish ${fmt(r.sell)}</small><small>Sotish ${fmt(r.buy)}</small></div></div>`;
+  }
+  function renderFx() {
+    const el = $('#fxPanel'); if (!el) return;
+    el.innerHTML = `<div class="panel-head"><b>Valyuta kurslari</b><small class="muted">${state.rates.src === 'CBU' ? 'Markaziy bank' : 'MB'} · ${esc(state.rates.date || '')}</small></div>
+      ${fxRow('USD')}${fxRow('EUR')}
+      <button class="btn-ghost" data-tool="exchange">⇄ Valyuta ayirboshlash</button>`;
+  }
+  function ratesSheet() {
+    openSheet(`<h3>$ Valyuta kurslari</h3><p class="muted">O'zbekiston Respublikasi Markaziy banki kursi · ${esc(state.rates.date || '')}</p>
+      <div class="panel fx" style="margin-top:12px">${fxRow('USD')}${fxRow('EUR')}</div>
+      <p class="muted" style="font-size:12px">«Olish» — siz valyuta sotib oladigan narx, «Sotish» — bank sizdan sotib oladigan narx.</p>
+      <button class="btn-gold" id="rtEx"><span>Ayirboshlash</span></button>`, (root) => { $('#rtEx', root).onclick = exchangeSheet; });
+  }
+  function exchangeSheet() {
+    const uzs = state.cards.find((c) => curOf(c) === 'UZS' && !c.frozen) || state.cards[0];
+    const usd = state.cards.find((c) => curOf(c) === 'USD') || state.cards[1];
+    let from = uzs.id, to = usd.id;
+    openSheet(`
+      <h3>⇄ Valyuta ayirboshlash</h3><p class="muted">O'z kartalaringiz orasida, bir zumda</p>
+      <div class="form">
+        <label>Qaysi kartadan</label><div class="select" id="exFrom"></div>
+        <label>Summa</label><div class="input-wrap amount"><input id="exAmt" inputmode="decimal" placeholder="0" /><span id="exCur"></span></div>
+        <label>Qaysi kartaga</label><div class="select" id="exTo"></div>
+      </div>
+      <div class="result" id="exRes"></div>
+      <button class="btn-gold" id="exGo"><span>Ayirboshlash</span></button>`, (root) => {
+      const amt$ = $('#exAmt', root);
+      const parseAmt = () => parseFloat(String(amt$.value).replace(/\s/g, '').replace(',', '.')) || 0;
+      const calc = () => {
+        const f = card(from), t = card(to), a = parseAmt();
+        $('#exCur', root).textContent = curOf(f) === 'UZS' ? "so'm" : curOf(f);
+        const uz = curOf(f) === 'UZS' ? a : a * rate(curOf(f)).buy;
+        const got = curOf(t) === 'UZS' ? Math.round(uz) : round2(uz / rate(curOf(t)).sell);
+        const same = curOf(f) === curOf(t);
+        const rt = curOf(f) === 'UZS' ? `1 ${curOf(t)} = ${fmt2(rate(curOf(t)).sell)} so'm` : curOf(t) === 'UZS' ? `1 ${curOf(f)} = ${fmt2(rate(curOf(f)).buy)} so'm` : `1 ${curOf(f)} = ${(rate(curOf(f)).buy / rate(curOf(t)).sell).toFixed(4)} ${curOf(t)}`;
+        $('#exRes', root).innerHTML = same ? `<div><span>Bir xil valyutadagi kartalar</span><b>Kurs kerak emas</b></div>` :
+          `<div><span>Kurs</span><b>${rt}</b></div><div><span>Siz olasiz</span><b class="big">${money(got, curOf(t))}</b></div>`;
+        return { f, t, a, got, same };
+      };
+      cardPicker($('#exFrom', root), from, (id) => { from = id; calc(); });
+      cardPicker($('#exTo', root), to, (id) => { to = id; calc(); });
+      amt$.oninput = calc; calc();
+      $('#exGo', root).onclick = () => {
+        const { f, t, a, got, same } = calc();
+        if (from === to) return fail('Turli kartalarni tanlang');
+        if (same) return fail("Bir xil valyuta — oddiy o'tkazmadan foydalaning");
+        if (a <= 0) return fail('Summani kiriting');
+        if (f.frozen || t.frozen) return fail('Karta muzlatilgan');
+        if (f.balance < a) return fail("Kartada mablag' yetarli emas");
+        f.balance = round2(f.balance - a); t.balance = round2(t.balance + got);
+        const uz = curOf(f) === 'UZS' ? a : Math.round(a * rate(curOf(f)).buy);
+        const tx = { id: uid(), ts: Date.now(), title: `${curOf(f)} → ${curOf(t)}: +${money(got, curOf(t))}`, cat: 'exchange', amount: -uz, cardId: f.id };
+        if (curOf(f) !== 'UZS') { tx.cur = curOf(f); tx.orig = -a; }
+        state.tx.unshift(tx); addLog(`Ayirboshlash: ${money(a, curOf(f))} → ${money(got, curOf(t))}`); save();
+        successSheet('Ayirboshlandi', 0, [['Berildi', money(a, curOf(f))], ['Olindi', money(got, curOf(t))], ['Kartaga', t.name]]);
+        $('#sheetBody .amt').textContent = money(got, curOf(t));
+        renderAll();
+      };
+    });
+  }
+
+  // Mavzu tanlash
+  function renderThemes() {
+    const cur = document.documentElement.dataset.theme;
+    $('#themes').innerHTML = Object.entries(THEMES).map(([k, t]) => `
+      <button data-theme-pick="${k}" class="${k === cur ? 'on' : ''}">
+        <span class="sw" style="background:linear-gradient(135deg, ${t.c[0]} 30%, ${t.c[1]}55 100%)"><i style="background:${t.c[1]}"></i><i style="background:${t.c[2]}"></i><i style="background:${t.c[3]}"></i></span>${t.n}
+      </button>`).join('');
+    $('#themeName').textContent = THEMES[cur].n;
+  }
+  $('#themes').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-theme-pick]'); if (!b) return;
+    const name = b.dataset.themePick;
+    if (name === document.documentElement.dataset.theme) return;
+    haptic('medium');
+    let done = false;
+    const go = () => { if (done) return; done = true; state.theme = name; save(); applyTheme(name); renderThemes(); if (currentTab === 'analytics') renderAnalytics(); };
+    try { if (document.startViewTransition) document.startViewTransition(go); } catch (err) { /* */ }
+    setTimeout(go, 250); // animatsiya ishlamasa ham mavzu albatta qo'llanadi
+    toast(`Mavzu: ${THEMES[name].n} ✓`);
+  });
+  renderThemes();
 
   // Bildirishnomalar
   $('#bellBtn').addEventListener('click', () => {
