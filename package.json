@@ -1,0 +1,7 @@
+{
+  "name": "nvbank",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NV Bank — bank tizimini avtomatlashtiruvchi Telegram Mini App",
+  "engines": { "node": ">=18" }
+}

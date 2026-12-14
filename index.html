@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#06070b" />
+  <title>NV Bank — Premium raqamli bank</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2306070b'/%3E%3Ctext x='32' y='42' font-size='26' font-family='Georgia' font-weight='700' text-anchor='middle' fill='%23e6c36a'%3ENV%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="/assets/css/style.css" />
+</head>
+<body>
+  <canvas id="bg"></canvas>
+  <div class="aurora"><span></span><span></span><span></span></div>
+
+  <!-- ============ SPLASH ============ -->
+  <section id="splash" class="screen active">
+    <div class="splash-inner">
+      <div class="logo-wrap">
+        <svg class="logo-ring" viewBox="0 0 200 200">
+          <defs>
+            <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#fff1c1" />
+              <stop offset=".45" stop-color="#e6c36a" />
+              <stop offset="1" stop-color="#9c7425" />
+            </linearGradient>
+          </defs>
+          <circle class="ring r1" cx="100" cy="100" r="88" />
+          <circle class="ring r2" cx="100" cy="100" r="74" />
+          <polygon class="ring r3" points="100,38 154,69 154,131 100,162 46,131 46,69" />
+        </svg>
+        <div class="logo-mono">NV</div>
+        <div class="logo-shine"></div>
+      </div>
+      <h1 class="brand"><span>N</span><span>V</span><span>&nbsp;</span><span>B</span><span>A</span><span>N</span><span>K</span></h1>
+      <p class="tagline">Premium · Aqlli · Avtomatlashgan</p>
+      <div class="loader"><i></i></div>
+    </div>
+  </section>
+
+  <!-- ============ AUTH (PIN) ============ -->
+  <section id="auth" class="screen">
+    <div class="auth-top">
+      <div class="avatar-xl" id="authAvatar"><span>NV</span></div>
+      <h2 id="authTitle">Xush kelibsiz</h2>
+      <p id="authSub">Kirish uchun PIN-kodni kiriting</p>
+      <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+      <p class="pin-hint" id="pinHint"></p>
+    </div>
+    <div class="keypad" id="keypad">
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+      <button data-k="bio" class="ghost" aria-label="Biometriya">
+        <svg viewBox="0 0 24 24"><path d="M12 11c0 3-1 6-3 8M8.5 7.5A5 5 0 0 1 17 11c0 2-.3 4-1 6M6 10a6 6 0 0 1 .5-2.4M12 7a4 4 0 0 1 4 4M12 15c-.5 2-1.4 3.6-2.5 5M19.5 13c-.2 1.7-.6 3.3-1.2 4.7M4 15c.6-1.3 1-2.6 1-4a7 7 0 0 1 12-5"/></svg>
+      </button>
+      <button data-k="0">0</button>
+      <button data-k="del" class="ghost" aria-label="O'chirish">
+        <svg viewBox="0 0 24 24"><path d="M21 5H9l-6 7 6 7h12zM18 9l-6 6M12 9l6 6"/></svg>
+      </button>
+    </div>
+    <button class="link-btn" id="forgotPin">PIN-kodni unutdingizmi?</button>
+  </section>
+
+  <!-- ============ APP ============ -->
+  <section id="app" class="screen">
+    <header class="topbar">
+      <div class="who">
+        <div class="avatar" id="avatar"><span>NV</span></div>
+        <div>
+          <small id="greet">Xayrli kun</small>
+          <b id="userName">Mijoz</b>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="badge-verify" id="verifyBadge" hidden title="Telegram orqali tasdiqlangan">✓ Telegram</span>
+        <button class="icon-btn" id="bellBtn" aria-label="Bildirishnomalar">
+          <svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 0 0 4 0"/></svg>
+          <em id="bellDot" hidden></em>
+        </button>
+      </div>
+    </header>
+
+    <main id="views">
+      <!-- HOME -->
+      <div class="view active" data-view="home">
+        <div class="total">
+          <small>Umumiy balans</small>
+          <div class="total-row">
+            <h1 id="totalBalance">0</h1>
+            <button class="icon-btn sm" id="eyeBtn" aria-label="Yashirish"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
+          <span class="delta" id="monthDelta"></span>
+        </div>
+
+        <div class="cards-scroller" id="cardsScroller"></div>
+        <div class="dots-nav" id="cardDots"></div>
+
+        <div class="quick">
+          <button data-action="transfer"><i><svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></i><span>O'tkazma</span></button>
+          <button data-action="pay"><i><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg></i><span>To'lov</span></button>
+          <button data-action="topup"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i><span>To'ldirish</span></button>
+          <button data-action="auto"><i><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></i><span>Avto</span></button>
+        </div>
+
+        <div class="panel savings" id="savingsPanel"></div>
+
+        <div class="section-head"><h3>So'nggi amallar</h3><button class="link-btn" data-goto="history">Barchasi</button></div>
+        <ul class="tx-list" id="recentTx"></ul>
+      </div>
+
+      <!-- PAYMENTS -->
+      <div class="view" data-view="payments">
+        <h2 class="view-title">To'lovlar</h2>
+        <div class="segmented" id="paySeg">
+          <button class="on" data-seg="transfer">O'tkazma</button>
+          <button data-seg="services">Xizmatlar</button>
+        </div>
+
+        <div class="seg-pane on" data-pane="transfer">
+          <form class="panel form" id="transferForm" autocomplete="off">
+            <label>Qaysi kartadan</label>
+            <div class="select" id="fromCardSel"></div>
+            <label>Qabul qiluvchi karta raqami</label>
+            <div class="input-wrap">
+              <input id="toCard" inputmode="numeric" placeholder="8600 0000 0000 0000" maxlength="19" required />
+              <span class="card-brand" id="toBrand"></span>
+            </div>
+            <div class="recipient" id="recipient" hidden></div>
+            <label>Summa</label>
+            <div class="input-wrap amount">
+              <input id="trAmount" inputmode="numeric" placeholder="0" required />
+              <span>so'm</span>
+            </div>
+            <div class="chips" id="amountChips">
+              <button type="button" data-v="50000">50 000</button>
+              <button type="button" data-v="100000">100 000</button>
+              <button type="button" data-v="500000">500 000</button>
+              <button type="button" data-v="1000000">1 mln</button>
+            </div>
+            <div class="fee" id="trFee">Komissiya: 0 so'm</div>
+            <button class="btn-gold" type="submit"><span>O'tkazish</span></button>
+          </form>
+          <div class="section-head"><h3>Saqlangan qabul qiluvchilar</h3></div>
+          <div class="contacts" id="contacts"></div>
+        </div>
+
+        <div class="seg-pane" data-pane="services">
+          <div class="services" id="services"></div>
+        </div>
+      </div>
+
+      <!-- AUTOMATION -->
+      <div class="view" data-view="auto">
+        <h2 class="view-title">Avtomatlashtirish</h2>
+        <p class="muted">Qoidalarni bir marta sozlang — bank qolganini o'zi bajaradi.</p>
+
+        <div class="auto-stats" id="autoStats"></div>
+
+        <div class="section-head"><h3>Faol qoidalar</h3><button class="link-btn" id="addRuleBtn">+ Qoida</button></div>
+        <div class="rules" id="rules"></div>
+
+        <div class="section-head"><h3>Shablonlar</h3></div>
+        <div class="templates" id="templates"></div>
+
+        <div class="section-head"><h3>Avtomatika jurnali</h3></div>
+        <ul class="log" id="autoLog"></ul>
+      </div>
+
+      <!-- ANALYTICS -->
+      <div class="view" data-view="analytics">
+        <h2 class="view-title">Tahlil</h2>
+        <div class="segmented" id="periodSeg">
+          <button class="on" data-p="7">7 kun</button>
+          <button data-p="30">30 kun</button>
+          <button data-p="90">90 kun</button>
+        </div>
+        <div class="panel kpis" id="kpis"></div>
+        <div class="panel chart-panel">
+          <div class="panel-head"><b>Xarajatlar dinamikasi</b></div>
+          <canvas id="barChart" height="180"></canvas>
+        </div>
+        <div class="panel chart-panel">
+          <div class="panel-head"><b>Kategoriyalar bo'yicha</b></div>
+          <div class="donut-wrap">
+            <canvas id="donut" width="180" height="180"></canvas>
+            <div class="donut-center" id="donutCenter"></div>
+          </div>
+          <ul class="legend" id="legend"></ul>
+        </div>
+        <div class="section-head"><h3>Tarix</h3></div>
+        <div class="search">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="txSearch" placeholder="Amallarni qidirish..." />
+        </div>
+        <ul class="tx-list" id="allTx"></ul>
+      </div>
+
+      <!-- PROFILE / SERVICES -->
+      <div class="view" data-view="more">
+        <div class="profile-card">
+          <div class="avatar-xl" id="profAvatar"><span>NV</span></div>
+          <h2 id="profName">Mijoz</h2>
+          <p class="muted" id="profSub">Premium mijoz</p>
+          <div class="tier">◆ GOLD TIER</div>
+        </div>
+
+        <div class="section-head"><h3>Moliyaviy vositalar</h3></div>
+        <div class="tiles">
+          <button data-tool="credit"><i>%</i><b>Kredit kalkulyatori</b><small>Annuitet to'lov hisobi</small></button>
+          <button data-tool="deposit"><i>◈</i><b>Depozit</b><small>Daromadni hisoblash</small></button>
+          <button data-tool="newcard"><i>▣</i><b>Yangi karta</b><small>Virtual karta ochish</small></button>
+          <button data-tool="goal"><i>◎</i><b>Jamg'arma maqsadi</b><small>Maqsad qo'yish</small></button>
+        </div>
+
+        <div class="section-head"><h3>Sozlamalar</h3></div>
+        <div class="panel list">
+          <button data-set="pin"><span>PIN-kodni o'zgartirish</span><em>›</em></button>
+          <button data-set="hide"><span>Balansni yashirish</span><em class="toggle" id="hideToggle"></em></button>
+          <button data-set="haptic"><span>Tebranish (haptic)</span><em class="toggle on" id="hapticToggle"></em></button>
+          <button data-set="reset"><span>Demo ma'lumotlarni tiklash</span><em>›</em></button>
+          <button data-set="logout" class="danger"><span>Chiqish</span><em>›</em></button>
+        </div>
+        <p class="foot">NV Bank · v1.0 · Telegram Mini App</p>
+      </div>
+    </main>
+
+    <nav class="tabbar" id="tabbar">
+      <button class="on" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Asosiy</span></button>
+      <button data-tab="payments"><svg viewBox="0 0 24 24"><path d="M7 7h13l-3-3M17 17H4l3 3"/></svg><span>To'lovlar</span></button>
+      <button data-tab="auto" class="center"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button>
+      <button data-tab="analytics"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Tahlil</span></button>
+      <button data-tab="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span></button>
+      <i class="tab-glow" id="tabGlow"></i>
+    </nav>
+  </section>
+
+  <!-- Bottom sheet -->
+  <div class="sheet-backdrop" id="sheetBackdrop"></div>
+  <div class="sheet" id="sheet"><div class="grip"></div><div id="sheetBody"></div></div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/assets/js/app.js"></script>
+</body>
+</html>
