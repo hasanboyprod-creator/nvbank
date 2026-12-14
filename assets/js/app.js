@@ -1217,7 +1217,7 @@
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-tool]'); if (!t) return;
     haptic('light');
-    ({ credit: creditSheet, deposit: depositSheet, newcard: newCardSheet, goal: goalSheet, exchange: exchangeSheet, rates: ratesSheet })[t.dataset.tool]();
+    ({ credit: creditSheet, deposit: depositSheet, newcard: newCardSheet, goal: goalSheet, exchange: exchangeSheet, rates: ratesSheet, ai: aiSheet })[t.dataset.tool]();
   });
 
   function creditSheet() {
@@ -1460,6 +1460,122 @@
     });
   }
 
+  // ---------- AI yordamchi ----------
+  const AI_SUGGEST = ['Balansim qancha?', "Bu oy nimaga ko'p sarfladim?", "Avto-to'lovni qanday yoqaman?", 'Dollar kursi qancha?', "Dollarni so'mga qanday almashtiraman?", 'Kredit kalkulyatori qanday ishlaydi?'];
+  let aiBusy = false;
+
+  function aiCtx() {
+    const start = new Date(); start.setDate(1); start.setHours(0, 0, 0, 0);
+    const month = state.tx.filter((t) => t.ts >= start.getTime());
+    const byCat = {};
+    let kirim = 0, chiqim = 0;
+    month.forEach((t) => {
+      if (NOEXP.includes(t.cat)) return;
+      if (t.amount > 0) kirim += t.amount;
+      else { chiqim -= t.amount; const n = (CATS[t.cat] || CATS.other).n; byCat[n] = (byCat[n] || 0) - t.amount; }
+    });
+    return {
+      bugun: new Date().toISOString().slice(0, 10),
+      mijoz: fullName(),
+      kartalar: state.cards.map((c) => ({ nomi: c.name, valyuta: curOf(c), balans: c.balance, somda: Math.round(uzsOf(c)), oxirgi_4: c.number.slice(-4), tizim: brandOf(c.number), muzlatilgan: !!c.frozen, asosiy: c.id === state.mainCard })),
+      umumiy_balans_som: Math.round(total()),
+      kurslar: { USD: rate('USD'), EUR: rate('EUR'), sana: state.rates.date, manba: state.rates.src === 'CBU' ? 'Markaziy bank' : 'saqlangan' },
+      shu_oy_som: { kirim, chiqim, kategoriyalar: byCat },
+      jamgarma: { maqsad: state.savings.name, yigilgan: state.savings.amount, kerak: state.savings.target, avto_jamgarilgan: state.autoSaved },
+      qoidalar: state.rules.map((r) => ({ nomi: r.title, turi: RULE_KINDS[r.kind].n, yoqilgan: r.on, tavsif: ruleDesc(r) })),
+      songgi_amallar: state.tx.slice(0, 15).map((t) => ({ nomi: t.title, summa_som: t.amount, valyutada: t.cur ? money(t.orig, t.cur) : undefined, kategoriya: (CATS[t.cat] || CATS.other).n, vaqt: dateLabel(t.ts), avto: !!t.auto })),
+      bayram_rejimi: FESTIVE,
+    };
+  }
+
+  // AI ishlamay qolsa — ilova ma'lumotlaridan oddiy javob
+  function aiLocal(q) {
+    const s = q.toLowerCase().replace(/[ʻʼ’`]/g, "'");
+    const has = (...w) => w.some((x) => s.includes(x));
+    if (has('balans', 'qancha pul', 'pulim', 'hisobim')) return `**Kartalaringiz:**\n${state.cards.map((c) => `- ${c.name} (${c.number.slice(-4)}): ${money(c.balance, curOf(c))}`).join('\n')}\n\nJami: **${money(total())}**`;
+    if (has('kurs', 'dollar', 'yevro', 'evro', 'euro', 'usd', 'eur', 'valyuta', 'almasht', 'ayirbosh')) return `**Markaziy bank kursi** (${state.rates.date || ''}):\n- 1 USD = ${fmt2(rate('USD').cb)} so'm\n- 1 EUR = ${fmt2(rate('EUR').cb)} so'm\n\nAyirboshlash: **Profil → Valyuta ayirboshlash** yoki bosh sahifadagi kurslar panelidagi tugma.`;
+    if (has('xarajat', 'sarf', 'tahlil', 'harajat')) {
+      const c = aiCtx().shu_oy_som, top = Object.entries(c.kategoriyalar).sort((a, b) => b[1] - a[1]).slice(0, 4);
+      return `**Shu oy:** chiqim ${money(c.chiqim)}, kirim ${money(c.kirim)}.\n${top.map(([k, v]) => `- ${k}: ${money(v)}`).join('\n')}\n\nBatafsil: pastdagi **Tahlil** bo'limi.`;
+    }
+    if (has('avto', 'qoida', 'avtomat', 'rejalashtir')) return `Pastdagi markaziy **⚡** tugma → **+ Qoida** yoki shablonni tanlang → summa, davriylik va kartani kiriting → **Qoidani yoqish**.\n\nHozir ${state.rules.filter((r) => r.on).length} ta qoida faol.`;
+    if (has("o'tkaz", 'otkaz', 'pul yubor', 'perevod')) return "**To'lovlar → O'tkazma**: kartani tanlang, qabul qiluvchi karta raqamini va summani kiriting → **O'tkazish** → tasdiqlang. Boshqa kartaga komissiya 0,5%, o'z kartalaringiz orasida 0%.";
+    if (has('kredit')) return "**Profil → Kredit kalkulyatori**: summa, muddat va foizni surgichlar bilan tanlang — oylik to'lov annuitet usulida darhol hisoblanadi.";
+    if (has('depozit', 'omonat')) return "**Profil → Depozit**: summa, muddat va foizni tanlang (oylik kapitalizatsiya), keyin **Depozit ochish**.";
+    if (has('pin', 'parol')) return "**Profil → Sozlamalar → PIN-kodni o'zgartirish**: avval joriy PIN, keyin yangisini ikki marta kiriting.";
+    if (has('muzlat', 'blok')) return "Bosh sahifada kartani bosing → **Kartani muzlatish** tugmasini yoqing. Qayta bosilsa karta faollashadi.";
+    if (has('yangi karta', 'karta och', 'visa')) return "**Profil → Yangi karta** (yoki kartalar oxiridagi «+»): valyuta (UZS/USD/EUR), to'lov tizimi va dizaynni tanlang. USD va EUR kartalari VISA bo'ladi.";
+    if (has("sovg'a", 'sovga', 'yangi yil', 'keshbek')) return "Bosh sahifadagi **🎁 Sovg'a** tugmasi: karta raqami, summa va tabrikni kiriting. Bayram davrida so'm kartasidagi xaridlar va sovg'alarga 2% keshbek.";
+    if (has('mavzu', 'rang', 'dizayn')) return "**Profil → Mavzu**: Gavhar, Bordo, Yarim tun, Zumrad, Grafit yoki yorug' Arktika mavzusini tanlang.";
+    if (has('salom', 'assalom', 'hello', 'привет')) return "Assalomu alaykum! Men NV Bank yordamchisiman. Balans, o'tkazma, avto-to'lovlar, valyuta yoki xarajatlaringiz haqida so'rang.";
+    return null;
+  }
+
+  function aiMd(t) {
+    return esc(t)
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/^\s*[-*•]\s+(.*)$/gm, '<span class="li">$1</span>')
+      .replace(/\n/g, '<br>')
+      .replace(/<\/span><br>/g, '</span>');
+  }
+
+  function aiRender(scroll = true) {
+    const list = $('#aiList'); if (!list) return;
+    const msgs = state.aiChat || [];
+    const hello = { role: 'model', text: `Assalomu alaykum${tgUser ? ', ' + tgUser.first_name : ''}! Men **NV Yordamchi** — faqat NV Bank ilovasi va hisoblaringiz bo'yicha yordam beraman. Savolingizni yozing yoki pastdagilardan tanlang.` };
+    list.innerHTML = [hello, ...msgs].map((m) => `<div class="msg ${m.role === 'user' ? 'me' : 'ai'}"><div class="bubble">${aiMd(m.text)}${m.local ? '<small class="note">ⓘ oflayn javob</small>' : ''}</div></div>`).join('')
+      + (aiBusy ? '<div class="msg ai"><div class="bubble typing"><i></i><i></i><i></i></div></div>' : '');
+    $('#aiSugg').style.display = msgs.length ? 'none' : '';
+    if (scroll) requestAnimationFrame(() => (list.scrollTop = list.scrollHeight));
+  }
+
+  async function aiAsk(q) {
+    q = q.trim(); if (!q || aiBusy) return;
+    state.aiChat = state.aiChat || [];
+    state.aiChat.push({ role: 'user', text: q.slice(0, 500), ts: Date.now() });
+    aiBusy = true; aiRender(); haptic('light');
+    $('#aiStatus').textContent = 'yozmoqda…';
+    let reply = null, local = false;
+    try {
+      const r = await fetch('/api/ai', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: state.aiChat.slice(-12).map((m) => ({ role: m.role, text: m.text })), ctx: aiCtx(), initData: inTg ? tg.initData : '' }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (j.ok && j.text) reply = j.text;
+      else if (j.error === 'no_key') reply = aiLocal(q) || "AI hali sozlanmagan (server kaliti yo'q). Hozircha balans, kurs, xarajatlar, o'tkazma va avto-to'lovlar haqida oddiy javob bera olaman.", local = true;
+    } catch (e) { /* tarmoq xatosi */ }
+    if (!reply) { reply = aiLocal(q) || "AI hozir band, birozdan so'ng qayta urinib ko'ring. Shu orada balans, kurs, xarajatlar yoki avto-to'lovlar haqida so'rashingiz mumkin."; local = true; }
+    state.aiChat.push({ role: 'model', text: reply, ts: Date.now(), local });
+    state.aiChat = state.aiChat.slice(-40);
+    aiBusy = false; save(); aiRender(); haptic('success');
+    const st = $('#aiStatus'); if (st) st.textContent = "AI · faqat NV Bank bo'yicha";
+  }
+
+  function aiSheet() {
+    haptic('light');
+    openSheet(`
+      <div class="chat-head">
+        <div class="ai-ava">✦</div>
+        <div class="ai-title"><b>NV Yordamchi</b><small id="aiStatus">AI · faqat NV Bank bo'yicha</small></div>
+        <button class="icon-btn sm" id="aiClear" aria-label="Tozalash" title="Suhbatni tozalash"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
+      </div>
+      <div class="chat-list" id="aiList"></div>
+      <div class="chips ai-sugg" id="aiSugg">${AI_SUGGEST.map((x) => `<button type="button">${esc(x)}</button>`).join('')}</div>
+      <form class="chat-input" id="aiForm" autocomplete="off">
+        <input id="aiInput" placeholder="Savolingizni yozing…" maxlength="500" enterkeyhint="send" />
+        <button type="submit" aria-label="Yuborish"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </form>`, (root) => {
+      sheet.classList.add('chat');
+      aiRender();
+      $('#aiSugg', root).onclick = (e) => { const b = e.target.closest('button'); if (b) aiAsk(b.textContent); };
+      $('#aiForm', root).onsubmit = (e) => { e.preventDefault(); const i = $('#aiInput', root); const v = i.value; i.value = ''; aiAsk(v); };
+      $('#aiClear', root).onclick = () => { state.aiChat = []; save(); aiRender(); haptic('medium'); };
+    });
+  }
+  $('#aiBtn').addEventListener('click', aiSheet);
+  $('#aiFab').addEventListener('click', aiSheet);
+
   // Mavzu tanlash
   function renderThemes() {
     const cur = document.documentElement.dataset.theme;
@@ -1505,6 +1621,7 @@
   // ---------- Sheet / toast / dialog ----------
   const sheet = $('#sheet'), backdrop = $('#sheetBackdrop');
   function openSheet(html, mount) {
+    sheet.classList.remove('chat');
     $('#sheetBody').innerHTML = html;
     sheet.scrollTop = 0;
     sheet.classList.add('on'); backdrop.classList.add('on');
@@ -1512,11 +1629,11 @@
     if (mount) mount(sheet);
     syncBackButton();
   }
-  function closeSheet() { sheet.classList.remove('on'); backdrop.classList.remove('on'); syncBackButton(); }
+  function closeSheet() { const ai = $('#aiInput'); if (ai) ai.blur(); sheet.classList.remove('on'); backdrop.classList.remove('on'); syncBackButton(); }
   backdrop.addEventListener('click', closeSheet);
   // Pastga surib yopish
   let sy = null;
-  sheet.addEventListener('touchstart', (e) => { if (sheet.scrollTop <= 0) sy = e.touches[0].clientY; }, { passive: true });
+  sheet.addEventListener('touchstart', (e) => { if (sheet.scrollTop <= 0 && !e.target.closest('.chat-list, .chat-input, .ai-sugg')) sy = e.touches[0].clientY; }, { passive: true });
   sheet.addEventListener('touchmove', (e) => { if (sy === null) return; const dy = e.touches[0].clientY - sy; if (dy > 0) sheet.style.transform = `translateY(${dy}px)`; }, { passive: true });
   sheet.addEventListener('touchend', (e) => {
     if (sy === null) return;

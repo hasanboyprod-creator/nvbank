@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="/assets/css/style.css" />
+  <link rel="stylesheet" href="/assets/css/style.css?v=20261214c" />
 </head>
 <body>
   <canvas id="bg"></canvas>
@@ -81,6 +81,7 @@
       </div>
       <div class="top-actions">
         <span class="badge-verify" id="verifyBadge" hidden title="Telegram orqali tasdiqlangan">✓ Telegram</span>
+        <button class="icon-btn ai-btn" id="aiBtn" aria-label="AI yordamchi"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.9L12 16l-1.8-4.6L5.5 9.5l4.7-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></button>
         <button class="icon-btn" id="bellBtn" aria-label="Bildirishnomalar">
           <svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 0 0 4 0"/></svg>
           <em id="bellDot" hidden></em>
@@ -227,6 +228,7 @@
           <button data-tool="credit"><i class="ic" style="--c:#6b4bc4">%</i><b>Kredit kalkulyatori</b><small>Annuitet to'lov hisobi</small></button>
           <button data-tool="deposit"><i class="ic" style="--c:#1f9d6b">◈</i><b>Depozit</b><small>Daromadni hisoblash</small></button>
           <button data-tool="newcard"><i class="ic" style="--c:#3a6ff0">▣</i><b>Yangi karta</b><small>Virtual karta ochish</small></button>
+          <button data-tool="ai"><i class="ic" style="--c:#19b38a">✦</i><b>AI yordamchi</b><small>Savolingizga javob</small></button>
           <button data-tool="exchange"><i class="ic" style="--c:#0e8fa8">⇄</i><b>Valyuta ayirboshlash</b><small>USD · EUR · UZS</small></button>
           <button data-tool="rates"><i class="ic" style="--c:#b4233c">$</i><b>Valyuta kurslari</b><small>Markaziy bank kursi</small></button>
           <button data-tool="goal"><i class="ic" style="--c:#c9a45c">◎</i><b>Jamg'arma maqsadi</b><small>Maqsad qo'yish</small></button>
@@ -247,6 +249,8 @@
       </div>
     </main>
 
+    <button class="ai-fab" id="aiFab" aria-label="AI yordamchi"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.9L12 16l-1.8-4.6L5.5 9.5l4.7-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>AI</span></button>
+
     <nav class="tabbar" id="tabbar">
       <button class="on" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Asosiy</span></button>
       <button data-tab="payments"><svg viewBox="0 0 24 24"><path d="M7 7h13l-3-3M17 17H4l3 3"/></svg><span>To'lovlar</span></button>
@@ -263,6 +267,6 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="/assets/js/app.js"></script>
+  <script src="/assets/js/app.js?v=20261214c"></script>
 </body>
 </html>

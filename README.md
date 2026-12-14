@@ -18,6 +18,7 @@ Bot: **@nvbankk_bot**
 - Valyuta: alohida **VISA Dollar (USD)** va **VISA Euro (EUR)** kartalar, Markaziy bank kurslari (`/api/rates`), kartalar orasida ayirboshlash
 - 6 ta mavzu: Gavhar (standart), Bordo, Yarim tun, Zumrad, Grafit, Arktika (yorug')
 - Yangi yil nashri (1-dekabr — 15-yanvar): qor, gulchambar, countdown, sovg'a yuborish, 2% keshbek
+- **AI yordamchi** (Google Gemini): faqat ilova doirasidagi savollarga javob beradi, foydalanuvchi ma'lumotlarini hisobga oladi; AI ishlamasa — oflayn javoblar
 - Tahlil: xarajatlar grafigi, kategoriyalar donut diagrammasi, tarix va qidiruv
 - Kredit va depozit kalkulyatori, jamg'arma maqsadi
 - Telegram: foydalanuvchi ismi/rasmi, `initData` server tomonida HMAC bilan tekshiriladi, haptic, BackButton
@@ -31,6 +32,7 @@ api/bot.js            — Telegram webhook (/start, /app, /help)
 api/setup.js          — webhook + menyu tugmasi + buyruqlarni o'rnatish
 api/auth.js           — Mini App initData tekshiruvi
 api/rates.js          — Markaziy bank valyuta kurslari
+api/ai.js             — AI yordamchi (Gemini)
 api/_tg.js            — umumiy yordamchilar
 ```
 
@@ -39,6 +41,7 @@ api/_tg.js            — umumiy yordamchilar
    (yoki `npm i -g vercel && vercel --prod`).
 2. **Settings → Environment Variables**:
    - `TELEGRAM_BOT_TOKEN` = BotFather bergan token
+   - `GEMINI_API_KEY` = Google AI Studio kaliti (AI yordamchi uchun)
    - `APP_URL` (ixtiyoriy) = `https://sizning-domen.vercel.app`
 3. Qayta deploy qiling (Redeploy).
 4. Brauzerda bir marta oching: `https://sizning-domen.vercel.app/api/setup`
